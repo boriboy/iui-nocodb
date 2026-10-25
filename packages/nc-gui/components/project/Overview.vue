@@ -92,6 +92,11 @@ const openLagoonReport = () => {
   if (!base.value?.id) return
   router.push(`/nc/${base.value.id}/lagoon-query`)
 }
+
+const openFishReport = () => {
+  if (!base.value?.id) return
+  router.push(`/nc/${base.value.id}/fish-report`)
+}
 </script>
 
 <template>
@@ -130,6 +135,17 @@ const openLagoonReport = () => {
                 </div>
                 <div class="iui-card-actions">
                   <button type="button" class="iui-btn iui-btn-primary" @click="openLagoonReport">Open lagoon report</button>
+                  <button type="button" class="iui-btn iui-btn-disabled" disabled title="Data entry interface coming soon">Data entry (coming soon)</button>
+                </div>
+              </article>
+
+              <article class="iui-card iui-fish">
+                <div>
+                  <h3>Fish Report</h3>
+                  <p>Generate the belt-transect fish report: sample sizes, families, species, richness and coral occupancy.</p>
+                </div>
+                <div class="iui-card-actions">
+                  <button type="button" class="iui-btn iui-btn-primary" @click="openFishReport">Open fish report</button>
                   <button type="button" class="iui-btn iui-btn-disabled" disabled title="Data entry interface coming soon">Data entry (coming soon)</button>
                 </div>
               </article>
@@ -197,6 +213,10 @@ const openLagoonReport = () => {
 
 .iui-lagoon {
   background: linear-gradient(180deg, #f6fffc 0%, #ecfdfa 100%);
+}
+
+.iui-fish {
+  background: linear-gradient(180deg, #f5faff 0%, #e8f3ff 100%);
 }
 
 .iui-card h3 {
