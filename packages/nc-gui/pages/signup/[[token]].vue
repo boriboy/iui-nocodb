@@ -56,7 +56,11 @@ const formRules = {
   ] as RuleObject[],
 }
 
+const isSubmitting = ref(false)
+
 async function signUp() {
+  if (isSubmitting.value) return
+
   if (!formValidator.value.validate()) return
 
   resetError()
@@ -68,7 +72,11 @@ async function signUp() {
 
   data.ignore_subscribe = true
 
-  api.auth.signup(data).then(async (user) => {
+  isSubmitting.value = true
+
+  await api.auth
+    .signup(data)
+    .then(async (user) => {
     signIn(user.token!)
 
     $e('a:auth:sign-up')
@@ -116,6 +124,9 @@ async function signUp() {
       query: route.query,
     })
   })
+    .finally(() => {
+      isSubmitting.value = false
+    })
 }
 
 function resetError() {
@@ -206,9 +217,10 @@ onMounted(async () => {
             </template>
             <div class="self-center flex flex-col flex-wrap gap-4 items-center mt-4">
               <template v-if="!appInfo.disableEmailAuth">
-                <button class="scaling-btn bg-opacity-100" type="submit">
+                <button class="scaling-btn bg-opacity-100" type="submit" :disabled="isSubmitting" :class="{ 'opacity-60 cursor-not-allowed': isSubmitting }">
                   <span class="flex items-center gap-2">
-                    <MaterialSymbolsRocketLaunchOutline />
+                    <span v-if="isSubmitting" class="nc-signup-spinner" aria-label="Loading" />
+                    <MaterialSymbolsRocketLaunchOutline v-else />
 
                     {{ $t('general.signUp') }}
                   </span>
@@ -278,6 +290,22 @@ onMounted(async () => {
     input {
       @apply !border-none !m-0;
     }
+  }
+
+  .nc-signup-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: nc-signup-spin 0.7s linear infinite;
+  }
+}
+
+@keyframes nc-signup-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>
