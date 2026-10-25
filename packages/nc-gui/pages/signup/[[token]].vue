@@ -138,7 +138,21 @@ onMounted(async () => {
   <div>
     <NuxtLayout>
       <div class="md:bg-primary bg-opacity-5 signup h-full min-h-[600px] flex flex-col justify-center items-center">
-        <img src="/nmp.jpeg" alt="NMP" class="nmp-auth-logo mb-5" />
+        <div class="nmp-auth-logos mb-5">
+          <a href="https://iui-eilat.ac.il/" target="_blank" rel="noopener noreferrer">
+            <img src="/iui.jpeg" alt="IUI" class="nmp-auth-logo" />
+          </a>
+          <a
+            href="https://iui-eilat.huji.ac.il/en/about-monitoring-program"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src="/nmp.jpeg" alt="NMP" class="nmp-auth-logo" />
+          </a>
+          <a href="https://new.huji.ac.il/" target="_blank" rel="noopener noreferrer">
+            <img src="/HujiNew.svg" alt="HUJI" class="nmp-auth-logo" />
+          </a>
+        </div>
 
         <div
           class="bg-nc-bg-default relative flex flex-col justify-center gap-2 w-full max-w-[500px] mx-auto p-8 md:(rounded-lg border-1 border-nc-border-gray-medium shadow-xl)"
@@ -247,8 +261,12 @@ onMounted(async () => {
 
 <style lang="scss">
 .signup {
+  .nmp-auth-logos {
+    @apply flex items-center justify-center gap-6 w-full px-4;
+  }
+
   .nmp-auth-logo {
-    @apply w-full max-w-[500px] h-auto px-4;
+    @apply h-14 w-auto max-w-[160px] object-contain;
   }
 
   .ant-input-affix-wrapper,
