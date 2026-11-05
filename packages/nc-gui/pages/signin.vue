@@ -100,6 +100,7 @@ function navigateForgotPassword() {
           <a href="https://new.huji.ac.il/" target="_blank" rel="noopener noreferrer">
             <img src="/HujiNew.svg" alt="HUJI" class="nmp-login-logo" />
           </a>
+          <img src="/MOE_logo.svg" alt="Ministry of Environmental Protection" class="nmp-login-logo" />
         </div>
 
         <div

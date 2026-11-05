@@ -20,6 +20,7 @@ const { isMobileMode } = storeToRefs(useConfigStore())
     <a href="https://new.huji.ac.il/" target="_blank" rel="noopener noreferrer" class="iui-topbar-logo-btn">
       <img src="/HujiNew.svg" alt="HUJI" class="iui-topbar-huji-logo" />
     </a>
+    <img src="/MOE_logo.svg" alt="Ministry of Environmental Protection" class="iui-topbar-moe-logo" />
   </div>
 </template>
 
@@ -49,7 +50,8 @@ const { isMobileMode } = storeToRefs(useConfigStore())
 
 .iui-topbar-logo,
 .iui-topbar-nmp-logo,
-.iui-topbar-huji-logo {
+.iui-topbar-huji-logo,
+.iui-topbar-moe-logo {
   height: 100%;
   width: auto;
   max-width: none;

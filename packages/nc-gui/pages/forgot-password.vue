@@ -81,6 +81,7 @@ function navigateSignIn() {
           <a href="https://new.huji.ac.il/" target="_blank" rel="noopener noreferrer">
             <img src="/HujiNew.svg" alt="HUJI" class="nmp-auth-logo" />
           </a>
+          <img src="/MOE_logo.svg" alt="Ministry of Environmental Protection" class="nmp-auth-logo" />
         </div>
 
         <div
