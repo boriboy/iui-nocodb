@@ -81,7 +81,10 @@ export function buildFishReportData(rows: FishReportRows) {
   const famGroup: Record<string, [string, string]> = {}
   for (const f of rows.families) {
     if (f.hebrew_name) famHe[f.family] = f.hebrew_name
-    if (f.habitat_group) famGroup[f.family] = [f.habitat_group, f.habitat_group_source || '']
+    if (f.habitat_group) {
+      const group = f.habitat_group === 'Bento-pelagic' ? 'Bentho-pelagic' : f.habitat_group
+      famGroup[f.family] = [group, f.habitat_group_source || '']
+    }
   }
 
   return { sites, tx, obs, coral, species, famHe, famGroup, heUnid: HE_UNIDENTIFIED_JUVENILES }

@@ -15,7 +15,7 @@ const SPL = DATA.species, SP = new Map(SPL.map(e=>[e.s,e]));
 const DICT_FAMS = new Set(SPL.map(e=>e.f));
 const FAM_HE = DATA.famHe, FAM_GROUP = DATA.famGroup, HE_UNID = DATA.heUnid;
 const YEARS = [...new Set(TX.map(t=>t.year))].sort((a,b)=>a-b);
-const GROUP_ORDER = ['Benthic','Bento-pelagic','Pelagic','Others'];
+const GROUP_ORDER = ['Benthic','Bentho-pelagic','Pelagic','Others'];
 const DIETS = [['PK','Planktivores (PK)'],['IM','Mobile-invertebrate feeders (IM)'],['HD','Herbivores / detritivores (HD)'],
                ['OM','Omnivores (OM)'],['IS','Sessile-invertebrate feeders (IS)'],['FC','Piscivores (FC)']];
 const DIET_COLOR = {PK:'var(--s1)',IM:'var(--s2)',HD:'var(--s3)',OM:'var(--s4)',IS:'var(--s5)',FC:'var(--s6)'};

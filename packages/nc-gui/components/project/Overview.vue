@@ -97,6 +97,11 @@ const openFishReport = () => {
   if (!base.value?.id) return
   router.push(`/nc/${base.value.id}/fish-report`)
 }
+
+const openFishData = () => {
+  if (!base.value?.id) return
+  router.push(`/nc/${base.value.id}/fish-query`)
+}
 </script>
 
 <template>
@@ -141,11 +146,12 @@ const openFishReport = () => {
 
               <article class="iui-card iui-fish">
                 <div>
-                  <h3>Fish Report</h3>
-                  <p>Generate the belt-transect fish report: sample sizes, families, species, richness and coral occupancy.</p>
+                  <h3>Fish Data</h3>
+                  <p>Browse fish surveys or generate the belt-transect fish report.</p>
                 </div>
                 <div class="iui-card-actions">
                   <button type="button" class="iui-btn iui-btn-primary" @click="openFishReport">Open fish report</button>
+                  <button type="button" class="iui-btn iui-btn-primary" @click="openFishData">Browse fish data</button>
                   <button type="button" class="iui-btn iui-btn-disabled" disabled title="Data entry interface coming soon">Data entry (coming soon)</button>
                 </div>
               </article>

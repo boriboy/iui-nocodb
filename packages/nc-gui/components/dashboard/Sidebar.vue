@@ -45,6 +45,7 @@ onUnmounted(() => {
         <div v-if="!isSharedBase" class="nc-sidebar-bottom-section">
           <DashboardSidebarCoralQueryButton />
           <DashboardSidebarLagoonQueryButton />
+          <DashboardSidebarFishQueryButton />
           <DashboardSidebarFishReportButton />
           <DashboardSidebarCoralTransectButton />
 
