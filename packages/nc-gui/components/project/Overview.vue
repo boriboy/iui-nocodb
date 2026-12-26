@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { TableType } from 'nocodb-sdk'
+import { useFishEntryAccess } from '~/composables/useFishEntry'
 
 const { openedProject, isDataSourceLimitReached } = storeToRefs(useBases())
 
@@ -11,6 +12,7 @@ const isNewBaseModalOpen = ref(false)
 const { isMobileMode } = useGlobal()
 
 const { isUIAllowed } = useRoles()
+const { canEnter: canEnterFish } = useFishEntryAccess()
 
 const router = useRouter()
 
@@ -102,6 +104,11 @@ const openFishData = () => {
   if (!base.value?.id) return
   router.push(`/nc/${base.value.id}/fish-query`)
 }
+
+const openFishEntry = () => {
+  if (!base.value?.id) return
+  router.push(`/nc/${base.value.id}/fish-entry`)
+}
 </script>
 
 <template>
@@ -152,7 +159,7 @@ const openFishData = () => {
                 <div class="iui-card-actions">
                   <button type="button" class="iui-btn iui-btn-primary" @click="openFishReport">Open fish report</button>
                   <button type="button" class="iui-btn iui-btn-primary" @click="openFishData">Browse fish data</button>
-                  <button type="button" class="iui-btn iui-btn-disabled" disabled title="Data entry interface coming soon">Data entry (coming soon)</button>
+                  <button v-if="canEnterFish" type="button" class="iui-btn iui-btn-primary" @click="openFishEntry">Data entry</button>
                 </div>
               </article>
             </div>

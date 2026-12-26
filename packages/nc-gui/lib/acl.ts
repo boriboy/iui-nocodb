@@ -143,6 +143,9 @@ const rolePermissions = {
       // Documents — creators can create and delete documents
       documentCreate: true,
       documentDelete: true,
+
+      // Fish species list (approve, reject, edit) — the NMP representative; divers are editors
+      fishSpeciesManage: true,
     },
   },
   [ProjectRoles.EDITOR]: {
