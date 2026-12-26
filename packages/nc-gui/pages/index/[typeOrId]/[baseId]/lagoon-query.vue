@@ -75,9 +75,9 @@ let dragStartX = 0
 let dragStartLeft = 0
 
 const levelColumns: Record<LagoonLevel, string[]> = {
-  survey: ['Location', 'Site', 'Depth', 'Year', 'Date', 'Samplers', 'Quadrats', 'Observations', 'Colonies counted'],
-  quadrat: ['Location', 'Site', 'Depth', 'Year', 'Date', 'X along shore (m)', 'Y seaward (m)', 'Sampler', 'Sand %', 'Rock %', 'GRV %', 'BR %', 'Substrate total %', 'Observations', 'Colonies counted'],
-  observation: ['Location', 'Site', 'Depth', 'Year', 'Date', 'X along shore (m)', 'Y seaward (m)', 'Sampler', 'Observation #', 'Category', 'Observation', 'Species', 'Count', 'Size', '% Living', 'Bleached', 'Form', 'Color', 'Algae type', 'Condition'],
+  survey: ['Location', 'Site', 'Depth', 'Year', 'Date', 'Samplers', 'Quadrats', 'Observations', 'Colonies counted', 'Flagged'],
+  quadrat: ['Location', 'Site', 'Depth', 'Year', 'Quadrat ID', 'Quadrat #', 'Date', 'X along shore (m)', 'Y seaward (m)', 'Sampler', 'Sand %', 'Rock %', 'GRV %', 'BR %', 'Substrate total %', 'Observations', 'Colonies counted', 'Flag'],
+  observation: ['Location', 'Site', 'Depth', 'Year', 'Quadrat ID', 'Quadrat #', 'Date', 'X along shore (m)', 'Y seaward (m)', 'Sampler', 'Observation #', 'Category', 'Observation', 'Species', 'Count', 'Size', '% Living', 'Bleached', 'Form', 'Color', 'Algae type', 'Condition', 'Flag'],
 }
 
 const defaultSortTitles: Record<LagoonLevel, string[]> = {
@@ -836,7 +836,7 @@ const formatDisplayValue = (value: any) => (value == null || value === '' ? '—
                   :class="[index % 2 ? 'odd bg-slate-50' : 'even', level !== 'observation' ? 'drill' : '']"
                   @click="level !== 'observation' ? openDrillDown(row) : null"
                 >
-                  <td v-for="column in visibleColumns" :key="column" :title="formatDisplayValue(row[column])">{{ formatDisplayValue(row[column]) }}</td>
+                  <td v-for="column in visibleColumns" :key="column" :class="{ 'bg-amber-100': column === 'Flag' && row[column] }" :title="formatDisplayValue(row[column])">{{ formatDisplayValue(row[column]) }}</td>
                 </tr>
               </tbody>
             </table>

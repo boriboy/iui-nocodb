@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import type { ColumnType, TableType } from 'nocodb-sdk'
+import { createSerialSaveQueue } from '~/utils/serialSaveQueue'
 
 definePageMeta({
   hideHeader: true,
@@ -30,6 +31,9 @@ const tab = computed(() => ((route.query.tab as string) === 'wip' ? 'wip' : 'ent
 const currentTransect = ref<RowRecord | null>(null)
 const isEditorOpen = ref(false)
 const isHydratingEditor = ref(false)
+const isOperating = ref(false)
+const isSaving = ref(false)
+const saveError = ref('')
 const lastPersistedSignature = ref('')
 const wipTransects = ref<RowRecord[]>([])
 const observations = ref<RowRecord[]>([])
@@ -213,7 +217,7 @@ const hydrateRowsForCurrent = async () => {
 }
 
 const upsertTransectHeader = async () => {
-  if (!transectMeta.value || !currentTransect.value || !base.value?.id) return
+  if (!transectMeta.value || !currentTransect.value || !base.value?.id) throw new Error('Transect metadata is unavailable.')
 
   const transectPk = getPkTitle(transectMeta.value)
   const transectId = currentTransect.value[transectPk] ?? currentTransect.value.transect_id
@@ -228,19 +232,21 @@ const upsertTransectHeader = async () => {
     last_saved_at: new Date().toISOString(),
   }
 
-  if (!isReportCompleted(currentTransect.value)) {
-    const nextDraftStatus = draftStatusValue()
-    if (nextDraftStatus) {
-      payload.status = nextDraftStatus
-    }
+  const nextDraftStatus = draftStatusValue()
+  if (isReportCompleted(currentTransect.value)) {
+    if (!nextDraftStatus) throw new Error('Cannot reopen this transect: WIP status is unavailable.')
+    payload.status = nextDraftStatus
+    payload.submitted_at = null
+  } else if (nextDraftStatus) {
+    payload.status = nextDraftStatus
   }
 
   const updated = await $api.dbTableRow.update('noco', base.value.id, transectMeta.value.id as string, encodeURIComponent(String(transectId)), payload)
   currentTransect.value = updated
 }
 
-const persistObservationRow = async (row: (typeof rowsModel.value)[number], index: number) => {
-  if (!observationMeta.value || !currentTransect.value || !base.value?.id) return
+const persistObservationRow = async (row: (typeof rowsModel.value)[number]) => {
+  if (!observationMeta.value || !currentTransect.value || !base.value?.id) throw new Error('Observation metadata is unavailable.')
 
   const transectId = currentTransect.value.transect_id
   const payload: RowRecord = {
@@ -259,38 +265,81 @@ const persistObservationRow = async (row: (typeof rowsModel.value)[number], inde
     condition_id: row.condition_id ? Number(row.condition_id) : null,
     bleached: !!row.bleached,
     remark: row.remark || null,
-    data_source: 'ui_entry',
-    qc_flag: 0,
   }
 
   if (row.observation_id) {
     const updated = await $api.dbTableRow.update('noco', base.value.id, observationMeta.value.id as string, encodeURIComponent(String(row.observation_id)), payload)
     row.observation_id = String(updated.observation_id)
   } else {
+    payload.data_source = 'ui_entry'
+    payload.qc_flag = 0
     const created = await $api.dbTableRow.create('noco', base.value.id, observationMeta.value.id as string, payload)
     row.observation_id = String(created.observation_id)
   }
 }
 
+const saveQueue = createSerialSaveQueue(async () => {
+  if (!isEditorOpen.value || !currentTransect.value || isHydratingEditor.value) {
+    throw new Error('The transect is not available for saving.')
+  }
+  const signatureBeforeSave = currentDraftSignature()
+  if (!signatureBeforeSave || signatureBeforeSave === lastPersistedSignature.value) return
+
+  isSaving.value = true
+  try {
+    await upsertTransectHeader()
+    for (let i = 0; i < rowsModel.value.length; i++) {
+      await persistObservationRow(rowsModel.value[i])
+    }
+    lastPersistedSignature.value = signatureBeforeSave
+  } finally {
+    isSaving.value = false
+  }
+})
+
+const reportSaveError = async (error: unknown) => {
+  saveError.value = error instanceof Error ? await extractSdkResponseErrorMsg(error) : String(error)
+  message.error(`Save or update failed: ${saveError.value}`)
+}
+
 const scheduleAutosave = () => {
+  saveQueue.request()
   if (autosaveTimer.value) clearTimeout(autosaveTimer.value)
+  if (isOperating.value) return
   autosaveTimer.value = setTimeout(async () => {
     try {
-      if (!isEditorOpen.value || !currentTransect.value || isHydratingEditor.value) return
-
-      const signatureBeforeSave = currentDraftSignature()
-      if (!signatureBeforeSave || signatureBeforeSave === lastPersistedSignature.value) return
-
-      await upsertTransectHeader()
-      for (let i = 0; i < rowsModel.value.length; i++) {
-        await persistObservationRow(rowsModel.value[i], i)
-      }
-
-      lastPersistedSignature.value = currentDraftSignature()
-    } catch (e: any) {
-      message.error(`Autosave failed: ${await extractSdkResponseErrorMsg(e)}`)
+      await saveQueue.flush()
+      saveError.value = ''
+    } catch (error) {
+      await reportSaveError(error)
     }
   }, 350)
+}
+
+const flushAutosave = async () => {
+  if (autosaveTimer.value) clearTimeout(autosaveTimer.value)
+  autosaveTimer.value = null
+  if (isEditorOpen.value && currentTransect.value && !isHydratingEditor.value) {
+    saveQueue.request()
+    await saveQueue.flush()
+    saveError.value = ''
+  }
+}
+
+const runEditorOperation = async (operation: () => Promise<void> | void) => {
+  if (isOperating.value) return
+  isOperating.value = true
+  let succeeded = false
+  try {
+    await flushAutosave()
+    await operation()
+    succeeded = true
+  } catch (error) {
+    await reportSaveError(error)
+  } finally {
+    isOperating.value = false
+    if (succeeded && saveQueue.hasPending() && isEditorOpen.value && currentTransect.value) scheduleAutosave()
+  }
 }
 
 const addRow = () => {
@@ -314,14 +363,22 @@ const addRow = () => {
   scheduleAutosave()
 }
 
-const removeRow = async (idx: number) => {
+const removeRow = (idx: number) => {
   const row = rowsModel.value[idx]
   if (!row) return
-  if (row.observation_id && observationMeta.value && base.value?.id) {
-    await $api.dbTableRow.delete('noco', base.value.id, observationMeta.value.id as string, encodeURIComponent(String(row.observation_id)))
-  }
-  rowsModel.value.splice(idx, 1)
-  scheduleAutosave()
+  Modal.confirm({
+    title: `Delete observation #${idx + 1}?`,
+    content: 'This removes the observation from the transect.',
+    okType: 'danger',
+    onOk: () => runEditorOperation(async () => {
+      if (row.observation_id && observationMeta.value && base.value?.id) {
+        await $api.dbTableRow.delete('noco', base.value.id, observationMeta.value.id as string, encodeURIComponent(String(row.observation_id)))
+      }
+      const currentIndex = rowsModel.value.indexOf(row)
+      if (currentIndex !== -1) rowsModel.value.splice(currentIndex, 1)
+      scheduleAutosave()
+    }),
+  })
 }
 
 const loadWips = async () => {
@@ -372,12 +429,14 @@ const resumeWip = async (transect: RowRecord) => {
   isHydratingEditor.value = false
 }
 
-const closeEditor = () => {
+const clearEditor = () => {
   isEditorOpen.value = false
   currentTransect.value = null
   rowsModel.value = []
   lastPersistedSignature.value = ''
 }
+
+const closeEditor = () => runEditorOperation(clearEditor)
 
 const deleteWip = async (transect: RowRecord) => {
   if (!transectMeta.value || !observationMeta.value || !base.value?.id) return
@@ -399,7 +458,7 @@ const deleteWip = async (transect: RowRecord) => {
       await $api.dbTableRow.delete('noco', base.value!.id as string, transectMeta.value!.id as string, encodeURIComponent(String(transect.transect_id)))
 
       if (currentTransect.value?.transect_id === transect.transect_id) {
-        closeEditor()
+        clearEditor()
       }
 
       await loadWips()
@@ -407,10 +466,8 @@ const deleteWip = async (transect: RowRecord) => {
   })
 }
 
-const markComplete = async () => {
+const markComplete = () => runEditorOperation(async () => {
   if (!currentTransect.value || !transectMeta.value || !base.value?.id) return
-  await upsertTransectHeader()
-  const total = computeTotalLength()
   const payload: RowRecord = {
     submitted_at: new Date().toISOString(),
     last_saved_at: new Date().toISOString(),
@@ -424,7 +481,7 @@ const markComplete = async () => {
   currentTransect.value = updated
   message.success('Transect status updated')
   await loadWips()
-}
+})
 
 const init = async () => {
   try {
@@ -496,11 +553,36 @@ watch(
   { deep: true },
 )
 
+const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+  if (isSaving.value || saveQueue.hasPending() || currentDraftSignature() !== lastPersistedSignature.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+
 onBeforeUnmount(() => {
   if (autosaveTimer.value) clearTimeout(autosaveTimer.value)
+  window.removeEventListener('beforeunload', warnBeforeUnload)
 })
 
-onMounted(init)
+onBeforeRouteLeave(async () => {
+  if (isOperating.value) return false
+  isOperating.value = true
+  try {
+    await flushAutosave()
+    return true
+  } catch (error) {
+    await reportSaveError(error)
+    return false
+  } finally {
+    isOperating.value = false
+  }
+})
+
+onMounted(() => {
+  window.addEventListener('beforeunload', warnBeforeUnload)
+  init()
+})
 </script>
 
 <template>
@@ -568,11 +650,12 @@ onMounted(init)
 
         <Teleport to="body">
           <div v-if="isEditorOpen && currentTransect" class="fixed inset-0 flex items-center justify-center bg-slate-900/50 px-4" style="z-index: 2000">
-            <div class="w-full max-w-7xl max-h-[92vh] overflow-auto rounded-lg bg-white shadow-2xl">
+            <fieldset :disabled="isOperating" class="w-full max-w-7xl max-h-[92vh] overflow-auto rounded-lg bg-white shadow-2xl">
             <div class="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 py-3 flex items-center justify-between">
               <div>
                 <div class="text-sm font-semibold text-blue-900">WIP Transect Report #{{ currentTransect.transect_id }}</div>
-                <div class="text-xs text-slate-500">All edits are autosaved while this modal is open.</div>
+                <div v-if="saveError" role="alert" class="text-xs text-red-700">Not saved: {{ saveError }}</div>
+                <div v-else class="text-xs text-slate-500">{{ isSaving ? 'Saving…' : 'Edits are autosaved while this modal is open.' }}</div>
               </div>
               <NcButton type="secondary" size="small" @click="closeEditor()">Pause / close</NcButton>
             </div>
@@ -688,7 +771,7 @@ onMounted(init)
                 <span class="text-xs text-slate-500">Autosave is on. Pausing/exiting keeps current WIP data.</span>
               </div>
             </section>
-            </div>
+            </fieldset>
           </div>
         </Teleport>
       </template>
