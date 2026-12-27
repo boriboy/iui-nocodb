@@ -43,13 +43,7 @@ onUnmounted(() => {
     <DashboardTreeViewProjectList>
       <template #footer>
         <div v-if="!isSharedBase" class="nc-sidebar-bottom-section">
-          <DashboardSidebarCoralQueryButton />
-          <DashboardSidebarCoralTransectButton />
-          <DashboardSidebarLagoonQueryButton />
-          <DashboardSidebarLagoonEntryButton />
-          <DashboardSidebarFishQueryButton />
-          <DashboardSidebarFishEntryButton />
-          <DashboardSidebarFishReportButton />
+          <SurveyToolsSidebarGroups />
 
           <DashboardSidebarBeforeUserInfo />
         </div>

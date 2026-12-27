@@ -13,7 +13,9 @@ export function useEntryAccess(tableName: string) {
   const canEnter = computed(() => {
     const table = baseTables.value.get(base.value?.id as string)?.find((entry) => entry.table_name === tableName)
     const source = base.value?.sources?.find((entry) => entry.id === table?.source_id)
-    return isUIAllowed('dataEdit', { skipSourceCheck: true }) && !source?.is_data_readonly
+    // the base knows the role in it; the roles of the user are only loaded with some of the pages
+    const role = (base.value as any)?.project_role
+    return isUIAllowed('dataEdit', { skipSourceCheck: true, ...(role ? { roles: role } : {}) }) && !source?.is_data_readonly
   })
   return { canEnter }
 }

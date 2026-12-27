@@ -524,6 +524,8 @@ const init = async () => {
     isBusy.value = true
     errorMsg.value = ''
 
+    // opened by its address or reloaded, the page is there before the base is
+    await until(() => base.value?.id).toBeTruthy({ timeout: 20000 })
     if (!base.value?.id) return
 
     await loadProjectTables(base.value.id)
