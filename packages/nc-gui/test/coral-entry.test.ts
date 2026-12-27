@@ -25,6 +25,7 @@ import {
   leaveGroup,
   lengthReached,
   nextCoralNumber,
+  readCoralTransect,
   readMetres,
   recheckGroup,
   removeRow,
@@ -305,7 +306,19 @@ describe('finishing a transect', () => {
     ]
     expect(nextCoralNumber(rows, '2027')).toBe(3)
     expect(nextCoralNumber(rows, '2028')).toBe(1)
-    expect(coralLabel('NR-5', '2027-01-05', 3)).toBe('NR5-2027-3')
+    expect(coralLabel(transect([]))).toBe('NR5-2027-3')
+  })
+
+  it('counts practice at a real site apart, so it takes no real number', () => {
+    const rows = [
+      { survey_date: '2027-03-01', transect_number: 2 },
+      { survey_date: '2027-03-01', transect_number: -1 },
+    ]
+    expect(nextCoralNumber(rows, '2027', true)).toBe(-2)
+    expect(nextCoralNumber(rows, '2027')).toBe(3)
+    const stored = { transect_id: 1, survey_date: '2027-03-01', site_id: 'NR-5', transect_number: -2, is_test: 1 }
+    expect(coralLabel(readCoralTransect(stored))).toBe('NR5-2027-2-TEST')
+    expect(coralLabel(readCoralTransect({ ...stored, site_id: 'TEST', transect_number: 4 }))).toBe('TEST-2027-4')
   })
 })
 

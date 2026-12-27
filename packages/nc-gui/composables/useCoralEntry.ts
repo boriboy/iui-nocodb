@@ -20,6 +20,7 @@ export interface NewCoralTransect {
   siteId: string
   samplerId: number | null
   notes: string
+  isTest: boolean
 }
 export interface CoralSite {
   id: string
@@ -212,18 +213,19 @@ export function useCoralEntry() {
   }
 
   /** The number is given here, once, in the order of entry. The unique index is the safety net between two divers (C2). */
-  async function withNextNumber<T>(siteId: string, date: string, write: (number: number) => Promise<T>) {
+  async function withNextNumber<T>(site: CoralSite, date: string, isTest: boolean, write: (number: number) => Promise<T>) {
     const numbers = () =>
       list('coral_transects', {
-        where: `(survey_method,eq,LINE_TRANSECT)~and(site_id,eq,${siteId})`,
+        where: `(survey_method,eq,LINE_TRANSECT)~and(site_id,eq,${site.id})`,
         fields: 'transect_id,transect_number,survey_date',
       })
+    const next = async () => nextCoralNumber(await numbers(), date.slice(0, 4), isTest && !site.isTest)
     for (let attempt = 1; ; attempt++) {
-      const number = nextCoralNumber(await numbers(), date.slice(0, 4))
+      const number = await next()
       try {
         return await write(number)
       } catch (error) {
-        const isTaken = nextCoralNumber(await numbers(), date.slice(0, 4)) !== number
+        const isTaken = (await next()) !== number
         if (!isTaken || attempt >= 5) throw error
       }
     }
@@ -237,7 +239,8 @@ export function useCoralEntry() {
 
   async function createTransect(values: NewCoralTransect) {
     const site = siteOf(values.siteId)
-    const created = await withNextNumber(site.id, values.date, (number) =>
+    const isTest = values.isTest || site.isTest
+    const created = await withNextNumber(site, values.date, isTest, (number) =>
       create('coral_transects', {
         survey_method: 'LINE_TRANSECT',
         survey_date: values.date,
@@ -249,7 +252,7 @@ export function useCoralEntry() {
         total_length_m: 0,
         status: 'WIP',
         created_by: user.value?.id,
-        is_test: site.isTest,
+        is_test: isTest,
         last_saved_at: new Date().toISOString(),
       }),
     )
@@ -261,9 +264,13 @@ export function useCoralEntry() {
     const transect = current.value
     if (!transect) return
     const site = siteOf(siteId)
+    // ticked as practice it stays practice everywhere; only the site TEST gives it up when the transect leaves
+    const isTest = site.isTest || (transect.isTest && !siteOf(transect.siteId).isTest)
     await flush()
-    const place = { survey_date: date, site_id: site.id, depth_m: site.depth, is_test: site.isTest, status: 'WIP' }
-    await withNextNumber(site.id, date, (number) => update('coral_transects', transect.id, { ...place, transect_number: number }))
+    const place = { survey_date: date, site_id: site.id, depth_m: site.depth, is_test: isTest, status: 'WIP' }
+    await withNextNumber(site, date, isTest, (number) =>
+      update('coral_transects', transect.id, { ...place, transect_number: number }),
+    )
     await open(transect.id)
   }
 

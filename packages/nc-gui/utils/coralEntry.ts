@@ -267,15 +267,18 @@ export function coralStatus(transect: CoralTransect, catalog: CoralCatalog) {
 }
 
 // ---------- numbers and the database row ----------
-/** The next free number of the site and year, in the order of entry (C2) */
-export function nextCoralNumber(transects: Row[], year: string) {
+/**
+ * The next free number of the site and year, in the order of entry (C2). Practice at a real site is counted apart, as
+ * -1, -2 ...: the numbers of a site and year are unique in the database, and practice never takes a real one.
+ */
+export function nextCoralNumber(transects: Row[], year: string, isPractice = false) {
   const numbers = transects
     .filter((row) => String(row.survey_date).slice(0, 4) === year)
     .map((row) => Number(row.transect_number) || 0)
-  return Math.max(0, ...numbers) + 1
+  return isPractice ? Math.min(0, ...numbers) - 1 : Math.max(0, ...numbers) + 1
 }
-export const coralLabel = (siteId: string, date: string, number: number | null) =>
-  `${siteId.replace('-', '')}-${date.slice(0, 4)}-${number ?? '?'}`
+export const coralLabel = ({ siteId, date, number, isTest }: Pick<CoralTransect, 'siteId' | 'date' | 'number' | 'isTest'>) =>
+  `${siteId.replace('-', '')}-${date.slice(0, 4)}-${number ?? '?'}${isTest && siteId !== 'TEST' ? '-TEST' : ''}`
 
 export const coralRowSignature = (row: CoralRow, index: number) =>
   JSON.stringify([
@@ -302,7 +305,7 @@ export const readCoralTransect = (row: Row): Omit<CoralTransect, 'rows'> => ({
   date: String(row.survey_date ?? '').slice(0, 10),
   siteId: row.site_id ?? '',
   depth: row.depth_m == null ? null : Number(row.depth_m),
-  number: row.transect_number == null ? null : Number(row.transect_number),
+  number: row.transect_number == null ? null : Math.abs(Number(row.transect_number)),
   samplerId: row.sampler_id == null ? null : Number(row.sampler_id),
   notes: row.notes ?? '',
   isTest: isOn(row.is_test),

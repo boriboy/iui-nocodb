@@ -54,7 +54,7 @@ const isProposalsOpen = ref(false)
 const rows = computed(() => current.value?.rows ?? [])
 const status = computed(() => (current.value ? coralStatus(current.value, catalog.value) : null))
 const statusOf = (transect: CoralTransect) => coralStatus(transect, catalog.value)
-const labelOf = (transect: CoralTransect) => coralLabel(transect.siteId, transect.date, transect.number)
+const labelOf = (transect: CoralTransect) => coralLabel(transect)
 const siteOf = (id: string) => sites.value.find((site) => site.id === id)
 const locations = computed(() => [...new Set(sites.value.map((site) => site.location))])
 /** A retired name still shows on the transect it belongs to */
@@ -334,7 +334,7 @@ async function moveTo(siteId: string, date: string) {
     text: `The transect numbers are counted per site and year. This transect then gets the next number of ${siteId} in ${date.slice(
       0,
       4,
-    )}, and keeps its rows.`,
+    )}, and keeps its rows.${siteOf(transect.siteId)?.isTest && !siteOf(siteId)?.isTest ? ' It is real data from then on.' : ''}`,
     ok: 'Move the transect',
     cancel: 'Leave it as it is',
   })
@@ -370,6 +370,7 @@ function openNewTransect() {
     siteId: '',
     samplerId: last && samplerChoices(null).some(({ id }) => id === last.samplerId) ? last.samplerId : null,
     notes: '',
+    isTest: false,
   }
 }
 async function confirmNewTransect() {
@@ -432,12 +433,12 @@ function goTo(problem: CoralProblem) {
   else nextTick(() => ({ date: dateRef, site: siteRef, sampler: samplerRef }[problem.field!]?.value?.focus()))
 }
 async function startNext() {
-  const { date, siteId, samplerId } = current.value!
+  const { date, siteId, samplerId, isTest } = current.value!
   finishWindow.value = null
   await run(async () => {
     openKey.value = null
     checked.value.clear()
-    await entry.createTransect({ date, siteId, samplerId, notes: '' })
+    await entry.createTransect({ date, siteId, samplerId, notes: '', isTest })
   })
   if (scrollRef.value) scrollRef.value.scrollTop = 0
 }
@@ -1023,10 +1024,22 @@ onMounted(init)
           >Transect notes
           <textarea v-model="newTransect.notes" name="notes" rows="2" dir="auto" class="header-box"></textarea>
         </label>
-        <p class="col-span-2">
-          The system gives the transect number: the next one of the site and year, in the order of entry. The site TEST is for
-          practice: it reaches no report.
-        </p>
+        <p class="col-span-2">The system gives the transect number: the next one of the site and year, in the order of entry.</p>
+        <label
+          class="col-span-2 flex items-center gap-2"
+          :title="
+            siteOf(newTransect.siteId)?.isTest ? 'The site TEST is always practice. Pick another site to untick it.' : undefined
+          "
+        >
+          <input
+            type="checkbox"
+            name="isTest"
+            :checked="newTransect.isTest || siteOf(newTransect.siteId)?.isTest"
+            :disabled="siteOf(newTransect.siteId)?.isTest"
+            @change="newTransect.isTest = ($event.target as HTMLInputElement).checked"
+          />
+          This is practice (TEST) data: it reaches no report and takes no real number
+        </label>
         <p v-if="newTransectError" role="alert" class="col-span-2 text-red-700 font-semibold">{{ newTransectError }}</p>
       </form>
       <template #buttons>
