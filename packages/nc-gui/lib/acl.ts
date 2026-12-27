@@ -146,6 +146,8 @@ const rolePermissions = {
 
       // Fish species list (approve, reject, edit) — the NMP representative; divers are editors
       fishSpeciesManage: true,
+      // Names that wait for approval in the coral and lagoon entry (approve, merge, reject)
+      coralNamesManage: true,
     },
   },
   [ProjectRoles.EDITOR]: {

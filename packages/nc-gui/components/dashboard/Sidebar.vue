@@ -44,11 +44,11 @@ onUnmounted(() => {
       <template #footer>
         <div v-if="!isSharedBase" class="nc-sidebar-bottom-section">
           <DashboardSidebarCoralQueryButton />
+          <DashboardSidebarCoralTransectButton />
           <DashboardSidebarLagoonQueryButton />
           <DashboardSidebarFishQueryButton />
           <DashboardSidebarFishEntryButton />
           <DashboardSidebarFishReportButton />
-          <DashboardSidebarCoralTransectButton />
 
           <DashboardSidebarBeforeUserInfo />
         </div>

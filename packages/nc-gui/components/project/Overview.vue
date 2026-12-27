@@ -13,6 +13,7 @@ const { isMobileMode } = useGlobal()
 
 const { isUIAllowed } = useRoles()
 const { canEnter: canEnterFish } = useEntryAccess('fish_transects')
+const { canEnter: canEnterCoral } = useEntryAccess('coral_transect_observations')
 
 const router = useRouter()
 
@@ -105,6 +106,11 @@ const openFishData = () => {
   router.push(`/nc/${base.value.id}/fish-query`)
 }
 
+const openCoralEntry = () => {
+  if (!base.value?.id) return
+  router.push(`/nc/${base.value.id}/coral-transects`)
+}
+
 const openFishEntry = () => {
   if (!base.value?.id) return
   router.push(`/nc/${base.value.id}/fish-entry`)
@@ -136,7 +142,7 @@ const openFishEntry = () => {
                 </div>
                 <div class="iui-card-actions">
                   <button type="button" class="iui-btn iui-btn-primary" @click="openCoralReport">Open coral report</button>
-                  <button type="button" class="iui-btn iui-btn-disabled" disabled title="Data entry interface coming soon">Data entry (coming soon)</button>
+                  <button v-if="canEnterCoral" type="button" class="iui-btn iui-btn-primary" @click="openCoralEntry">Data entry</button>
                 </div>
               </article>
 
