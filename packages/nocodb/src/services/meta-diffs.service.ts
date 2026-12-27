@@ -12,7 +12,7 @@ import {
   UITypes,
 } from 'nocodb-sdk';
 import { pluralize, singularize } from 'inflection';
-import type { UserType } from 'nocodb-sdk';
+import type { SelectOptionsType, UserType } from 'nocodb-sdk';
 import type { LinksColumn, LinkToAnotherRecordColumn } from '~/models';
 import type { NcContext } from '~/interface/config';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -147,6 +147,11 @@ type MetaDiffChange = {
     }
 );
 
+// A select column always has options. One without them lost them in an earlier sync of a changed enum, and accepts no value.
+const hasLostSelectOptions = (column: Column) =>
+  [UITypes.SingleSelect, UITypes.MultiSelect].includes(column.uidt) &&
+  !(column.colOptions as SelectOptionsType)?.options?.length;
+
 @Injectable()
 export class MetaDiffsService {
   constructor(private appHooksService: AppHooksService) {}
@@ -269,7 +274,7 @@ export class MetaDiffsService {
           // if mysql and data type is set or enum then compare dtxp as well
           (['mysql', 'mysql2'].includes(source.type) &&
             ['set', 'enum'].includes(column.dt) &&
-            column.dtxp !== oldCol.dtxp)
+            (column.dtxp !== oldCol.dtxp || hasLostSelectOptions(oldCol)))
         ) {
           tableProp.detectedChanges.push({
             type: MetaDiffType.TABLE_COLUMN_TYPE_CHANGE,
@@ -703,7 +708,7 @@ export class MetaDiffsService {
           // if mysql and data type is set or enum then compare dtxp as well
           (['mysql', 'mysql2'].includes(source.type) &&
             ['set', 'enum'].includes(column.dt) &&
-            column.dtxp !== oldCol.dtxp)
+            (column.dtxp !== oldCol.dtxp || hasLostSelectOptions(oldCol)))
         ) {
           tableProp.detectedChanges.push({
             type: MetaDiffType.TABLE_COLUMN_TYPE_CHANGE,
@@ -960,6 +965,9 @@ export class MetaDiffsService {
               // if UIDT not compatible with new type then change uidt
               if (!allowedDatatypes?.includes(column.dt)) {
                 column.uidt = metaFact.getUIDataType(column);
+              } else {
+                // without it the options of a select are deleted and not created again
+                column.uidt = change.column.uidt;
               }
 
               column.title = change.column.title;
