@@ -19,6 +19,7 @@ import {
   waitingFishNames,
 } from '~/utils/fishEntry'
 import type { FishEntryProblem, FishEntryRow, FishEntryTransect, FishPart } from '~/utils/fishEntry'
+import { vHeld } from '~/utils/heldValue'
 
 definePageMeta({
   hideHeader: true,
@@ -691,7 +692,7 @@ onMounted(init)
                   >Area surveyed (m2) [{{ tab }}]
                   <input
                     :key="tab"
-                    :value="part.area"
+                    v-held="part.area"
                     type="number"
                     min="0"
                     step="any"
@@ -744,8 +745,8 @@ onMounted(init)
                         <label class="block text-[10px] text-slate-500 uppercase"
                           >Fish <span class="text-slate-400 normal-case">- type Hebrew or English or family</span>
                           <input
+                            v-held="row.raw"
                             type="text"
-                            :value="row.raw"
                             list="fish-entry-options"
                             data-box="fish"
                             dir="auto"
@@ -766,7 +767,7 @@ onMounted(init)
                         <label class="block text-[10px] text-slate-500 uppercase"
                           >Count
                           <input
-                            :value="row.count ?? ''"
+                            v-held="row.count"
                             data-box="count"
                             type="text"
                             inputmode="numeric"
@@ -813,8 +814,8 @@ onMounted(init)
                         </div>
                       </div>
                       <input
+                        v-held="row.note"
                         type="text"
-                        :value="row.note"
                         dir="auto"
                         placeholder="Note - anything to say about this fish"
                         aria-label="Note"
@@ -889,9 +890,9 @@ onMounted(init)
       </div>
     </div>
 
-    <FishEntryDisplayControls />
+    <SurveyEntryDisplayControls />
 
-    <FishEntryDialog v-if="newTransect" title="Start new fish transect" @close="newTransect = null">
+    <SurveyEntryDialog v-if="newTransect" title="Start new fish transect" @close="newTransect = null">
       <form id="fish-new-transect" class="grid grid-cols-2 gap-3 text-xs text-slate-600" @submit.prevent="confirmNewTransect">
         <label
           >Date
@@ -943,17 +944,17 @@ onMounted(init)
           Create
         </button>
       </template>
-    </FishEntryDialog>
+    </SurveyEntryDialog>
 
-    <FishEntryDialog v-if="rowWarning" :title="rowWarning.title" role="alertdialog" @close="leaveForNow">
+    <SurveyEntryDialog v-if="rowWarning" :title="rowWarning.title" role="alertdialog" @close="leaveForNow">
       <p>{{ rowWarning.text }}</p>
       <template #buttons>
         <button type="button" class="btn-plain" @click="leaveForNow">Leave it for now</button>
         <button type="button" class="btn-main bg-cyan-700 hover:bg-cyan-800" @click="goBackToRow">Go back to the row</button>
       </template>
-    </FishEntryDialog>
+    </SurveyEntryDialog>
 
-    <FishEntryDialog
+    <SurveyEntryDialog
       v-if="deletingRow"
       :title="`Delete row #${deletingRow.index + 1} (${FISH_PART_NAMES[tab]})?`"
       role="alertdialog"
@@ -966,9 +967,9 @@ onMounted(init)
         </button>
         <button type="button" class="btn-main bg-red-600 hover:bg-red-700" @click="confirmDeleteRow">Delete row</button>
       </template>
-    </FishEntryDialog>
+    </SurveyEntryDialog>
 
-    <FishEntryDialog
+    <SurveyEntryDialog
       v-if="deletingTransect"
       :title="`Delete practice transect ${deletingTransect.code}?`"
       role="alertdialog"
@@ -983,9 +984,9 @@ onMounted(init)
           Delete transect
         </button>
       </template>
-    </FishEntryDialog>
+    </SurveyEntryDialog>
 
-    <FishEntryDialog
+    <SurveyEntryDialog
       v-if="finishWindow && current"
       :key="finishWindow.mode"
       :title="finishWindow.mode === 'done' ? 'Transect finished' : 'Finish transect'"
@@ -1046,7 +1047,7 @@ onMounted(init)
           </button>
         </template>
       </template>
-    </FishEntryDialog>
+    </SurveyEntryDialog>
 
     <FishEntrySpeciesModal
       v-if="speciesWindow === 'list'"

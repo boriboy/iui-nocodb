@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useFishEntryAccess } from '~/composables/useFishEntry'
+import { useEntryAccess } from '~/composables/useEntryTables'
 
 const router = useRouter()
 const { base } = storeToRefs(useBase())
 // editors do not get the Home cards, so this is the divers' way in
-const { canEnter } = useFishEntryAccess()
+const { canEnter } = useEntryAccess('fish_transects')
 
 const openFishEntry = async () => {
   if (!base.value?.id) return

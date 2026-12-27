@@ -4,7 +4,7 @@ import { useNmpDisplay } from '~/composables/useNmpDisplay'
 withDefaults(
   defineProps<{
     title: string
-    tone?: 'cyan' | 'green' | 'plain'
+    tone?: 'cyan' | 'blue' | 'teal' | 'green' | 'red' | 'amber' | 'plain'
     width?: string
     role?: 'dialog' | 'alertdialog'
   }>(),
@@ -42,7 +42,7 @@ onMounted(() => {
 <template>
   <Teleport to="body">
     <div :class="themeClass" :style="themeStyle">
-      <div class="fish-entry-overlay fixed inset-0 bg-black/40 flex items-start justify-center p-4 overflow-y-auto text-sm">
+      <div class="survey-entry-overlay fixed inset-0 bg-black/40 flex items-start justify-center p-4 overflow-y-auto text-sm">
         <div
           ref="boxRef"
           tabindex="-1"
@@ -58,7 +58,11 @@ onMounted(() => {
             class="px-4 py-3 rounded-t-lg flex items-center justify-between gap-3"
             :class="{
               'bg-cyan-900 text-white': tone === 'cyan',
+              'bg-[#1e3a8a] text-white': tone === 'blue',
+              'bg-teal-900 text-white': tone === 'teal',
               'bg-green-700 text-white': tone === 'green',
+              'bg-red-600 text-white': tone === 'red',
+              'bg-amber-300 text-amber-900': tone === 'amber',
               'border-b border-slate-200': tone === 'plain',
             }"
           >
@@ -66,7 +70,11 @@ onMounted(() => {
             <button
               type="button"
               class="px-2 py-0.5 rounded border-1 text-sm font-semibold"
-              :class="tone === 'plain' ? 'border-slate-300 hover:bg-slate-100' : 'border-white text-white hover:bg-white/20'"
+              :class="
+                tone === 'plain' || tone === 'amber'
+                  ? 'border-slate-400 hover:bg-white/50'
+                  : 'border-white text-white hover:bg-white/20'
+              "
               aria-label="Close this window"
               @click="emit('close')"
             >
@@ -84,7 +92,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.fish-entry-overlay {
+.survey-entry-overlay {
   z-index: 2000;
 }
 </style>

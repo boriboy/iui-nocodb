@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { TableType } from 'nocodb-sdk'
-import { useFishEntryAccess } from '~/composables/useFishEntry'
+import { useEntryAccess } from '~/composables/useEntryTables'
 
 const { openedProject, isDataSourceLimitReached } = storeToRefs(useBases())
 
@@ -12,7 +12,7 @@ const isNewBaseModalOpen = ref(false)
 const { isMobileMode } = useGlobal()
 
 const { isUIAllowed } = useRoles()
-const { canEnter: canEnterFish } = useFishEntryAccess()
+const { canEnter: canEnterFish } = useEntryAccess('fish_transects')
 
 const router = useRouter()
 

@@ -61,7 +61,7 @@ async function onSave() {
 </script>
 
 <template>
-  <FishEntryDialog
+  <SurveyEntryDialog
     :title="canEdit ? 'Species list - edit traits' : 'Species list (view only)'"
     tone="plain"
     width="48rem"
@@ -134,5 +134,5 @@ async function onSave() {
     <template #buttons>
       <button type="button" class="px-3 py-1.5 bg-slate-200 rounded text-sm" @click="emit('close')">Done</button>
     </template>
-  </FishEntryDialog>
+  </SurveyEntryDialog>
 </template>

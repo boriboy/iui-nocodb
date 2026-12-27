@@ -46,6 +46,8 @@ const { settings, canShrink, canGrow, resize } = useNmpDisplay()
 <!-- not scoped: the windows of the page are drawn at the end of the body -->
 <style>
 .nmp-hc,
+.nmp-hc label,
+.nmp-hc .field-label,
 .nmp-hc [class*='text-slate-'],
 .nmp-hc input,
 .nmp-hc select,
@@ -57,14 +59,18 @@ const { settings, canShrink, canGrow, resize } = useNmpDisplay()
 
 .nmp-hc [class*='text-cyan-'],
 .nmp-hc [class*='text-indigo-'],
-.nmp-hc [class*='text-sky-'] {
+.nmp-hc [class*='text-sky-'],
+.nmp-hc [class*='text-[#1'],
+.nmp-hc [class*='text-teal-'] {
   color: #00307a !important;
 }
 
 .nmp-hc [class*='bg-slate-50'],
 .nmp-hc [class*='bg-slate-100'],
 .nmp-hc [class*='bg-cyan-50'],
-.nmp-hc [class*='bg-indigo-50'] {
+.nmp-hc [class*='bg-indigo-50'],
+.nmp-hc [class*='bg-[#eff6ff]'],
+.nmp-hc [class*='bg-teal-50'] {
   background-color: #fff !important;
 }
 
@@ -81,7 +87,8 @@ const { settings, canShrink, canGrow, resize } = useNmpDisplay()
   background-color: #fff !important;
 }
 
-.nmp-hc .fish-row-gap {
+.nmp-hc .fish-row-gap,
+.nmp-hc .row-gap {
   border-color: #dc2626 !important;
 }
 
@@ -89,13 +96,22 @@ const { settings, canShrink, canGrow, resize } = useNmpDisplay()
 .nmp-hc [class~='bg-cyan-600'],
 .nmp-hc [class~='bg-cyan-700'],
 .nmp-hc [class~='bg-cyan-900'],
-.nmp-hc [class~='bg-sky-600'] {
+.nmp-hc [class~='bg-sky-600'],
+.nmp-hc [class*=' bg-[#1'],
+.nmp-hc [class^='bg-[#1'],
+.nmp-hc [class*=' bg-[#2563eb]'],
+.nmp-hc [class*=' bg-[#3b82f6]'],
+.nmp-hc [class^='bg-[#3b82f6]'] {
   background-color: #00307a !important;
 }
 
 .nmp-hc [class~='bg-green-600'],
 .nmp-hc [class~='bg-green-700'],
-.nmp-hc [class~='bg-emerald-600'] {
+.nmp-hc [class~='bg-emerald-600'],
+.nmp-hc [class~='bg-teal-500'],
+.nmp-hc [class~='bg-teal-600'],
+.nmp-hc [class~='bg-teal-700'],
+.nmp-hc [class~='bg-teal-900'] {
   background-color: #00562b !important;
 }
 

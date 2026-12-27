@@ -1,4 +1,4 @@
-import type { TableType } from 'nocodb-sdk'
+import { useEntryTables } from '~/composables/useEntryTables'
 import { createSerialSaveQueue } from '~/utils/serialSaveQueue'
 import {
   FISH_DEFAULT_AREA,
@@ -33,7 +33,6 @@ const TABLES = {
   fish_observations: ['note', 'is_complete'],
   fish_coral_occupancy: ['note'],
 } as const
-type TableName = keyof typeof TABLES
 
 const STORE = {
   observation: { table: 'fish_observations', pk: 'observation_id' },
@@ -49,32 +48,14 @@ export interface NewFishTransect {
   isTest: boolean
 }
 
-/** Who may enter fish data: editors and up, unless the data source that holds the fish tables is set to read-only */
-export function useFishEntryAccess() {
-  const { isUIAllowed } = useRoles()
-  const { base } = storeToRefs(useBase())
-  const { baseTables } = storeToRefs(useTablesStore())
-
-  // no source is injected outside a table view, and without one isUIAllowed always refuses dataEdit
-  const canEnter = computed(() => {
-    const table = baseTables.value.get(base.value?.id as string)?.find((entry) => entry.table_name === 'fish_transects')
-    const source = base.value?.sources?.find((entry) => entry.id === table?.source_id)
-    return isUIAllowed('dataEdit', { skipSourceCheck: true }) && !source?.is_data_readonly
-  })
-  return { canEnter }
-}
-
 /** Reads and writes everything the fish entry page works on. The page itself only changes `current` and calls `changed()`. */
 export function useFishEntry() {
   const { $api } = useNuxtApp()
   const { user } = useGlobal()
-  const { isUIAllowed, loadRoles } = useRoles()
-  const { canEnter } = useFishEntryAccess()
+  const { isUIAllowed } = useRoles()
   const { base } = storeToRefs(useBase())
-  const { loadProjectTables } = useTablesStore()
-  const { getMeta } = useMetas()
+  const { canEnter, connect, list, create, update, remove, tableIds } = useEntryTables(TABLES, 'fish entry', 'fish_transects')
 
-  const tableIds = {} as Record<TableName, string>
   let beltMethodId = 0
   let lastKey = 0
 
@@ -95,39 +76,10 @@ export function useFishEntry() {
     transect.isTest && (canManageSpecies.value || transect.createdBy === user.value?.id)
 
   // ---------- the row API ----------
-  const baseId = () => {
-    if (!base.value?.id) throw new Error('The current base is not available.')
-    return base.value.id
-  }
-
-  async function list(table: TableName, query: { where?: string; fields?: string } = {}) {
-    const rows: Row[] = []
-    while (true) {
-      const response = await $api.dbTableRow.list('noco', baseId(), tableIds[table], {
-        ...query,
-        limit: 1000,
-        offset: rows.length,
-      } as any)
-      const page = response?.list as Row[] | undefined
-      if (!Array.isArray(page)) throw new Error(`Could not read ${table}.`)
-      rows.push(...page)
-      if (!page.length || rows.length >= Number(response.pageInfo?.totalRows ?? 0)) return rows
-    }
-  }
-  const create = (table: TableName, values: Row) =>
-    $api.dbTableRow.create('noco', baseId(), tableIds[table], values) as Promise<Row>
-  const update = (table: TableName, id: string | number, values: Row) =>
-    $api.dbTableRow.update('noco', baseId(), tableIds[table], encodeURIComponent(String(id)), values)
-  const remove = async (table: TableName, id: string | number) => {
-    try {
-      await $api.dbTableRow.delete('noco', baseId(), tableIds[table], encodeURIComponent(String(id)))
-    } catch (error: any) {
-      // gone already: an earlier try reached the database and only its answer was lost
-      if (error?.response?.status !== 404) throw error
-    }
-  }
   const updateObservationsOfSpecies = (speciesId: number, values: Row) =>
-    $api.dbTableRow.bulkUpdateAll('noco', baseId(), tableIds.fish_observations, values, { where: `(species_id,eq,${speciesId})` })
+    $api.dbTableRow.bulkUpdateAll('noco', base.value.id!, tableIds.fish_observations, values, {
+      where: `(species_id,eq,${speciesId})`,
+    })
 
   // ---------- loading ----------
   async function loadCatalog() {
@@ -189,27 +141,7 @@ export function useFishEntry() {
   }
 
   async function load() {
-    // opened by its address or reloaded, the page is there before the base and the role in it are
-    await until(() => base.value?.id).toBeTruthy({ timeout: 20000 })
-    const id = baseId()
-    await Promise.all([loadProjectTables(id), loadRoles(id)])
-    if (!canEnter.value) throw new Error('You can look at the fish data, but entering it needs the editor role in this base.')
-    // the store leaves out link tables, and fish_species_sites is one
-    const { list: tables = [] } = (await $api.dbTable.list(id, { includeM2M: true })) as { list?: TableType[] }
-    await Promise.all(
-      (Object.keys(TABLES) as TableName[]).map(async (name) => {
-        const table = tables.find((entry) => [entry.table_name, entry.title].some((title) => title?.toLowerCase() === name))
-        const meta = table?.id ? await getMeta(id, table.id) : null
-        const missing = TABLES[name].filter((column) => !meta?.columns?.some((entry) => entry.title === column))
-        if (!meta?.id || missing.length) {
-          throw new Error(
-            `The fish entry page needs ${name}${missing.length ? ` with ${missing.join(', ')}` : ''}. ` +
-              'Apply the database migrations and synchronize this base’s metadata.',
-          )
-        }
-        tableIds[name] = meta.id
-      }),
-    )
+    await connect()
     const [siteRows, samplerRows, methodRows, speciesSites] = await Promise.all([
       list('sites'),
       list('samplers'),

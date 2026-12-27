@@ -68,7 +68,7 @@ async function onApprove(name: string) {
 </script>
 
 <template>
-  <FishEntryDialog
+  <SurveyEntryDialog
     :title="canManage ? 'Proposed fish - approve or reject' : 'Proposed fish - waiting for approval (view only)'"
     tone="plain"
     width="42rem"
@@ -131,7 +131,7 @@ async function onApprove(name: string) {
       <button type="button" class="px-3 py-1.5 bg-slate-200 rounded text-sm" @click="emit('close')">Done</button>
     </template>
 
-    <FishEntryDialog v-if="rejecting" :title="`Reject &quot;${rejecting}&quot;?`" role="alertdialog" @close="rejecting = ''">
+    <SurveyEntryDialog v-if="rejecting" :title="`Reject &quot;${rejecting}&quot;?`" role="alertdialog" @close="rejecting = ''">
       <p>
         The name is cleared from its rows. The count stays, and the typed name is kept in the row's note ("rejected name:
         {{ rejecting }}"), so the row then needs a fish from the list and its transect is in progress again.
@@ -154,6 +154,6 @@ async function onApprove(name: string) {
           Reject
         </button>
       </template>
-    </FishEntryDialog>
-  </FishEntryDialog>
+    </SurveyEntryDialog>
+  </SurveyEntryDialog>
 </template>
