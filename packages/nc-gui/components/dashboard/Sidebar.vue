@@ -46,6 +46,7 @@ onUnmounted(() => {
           <DashboardSidebarCoralQueryButton />
           <DashboardSidebarCoralTransectButton />
           <DashboardSidebarLagoonQueryButton />
+          <DashboardSidebarLagoonEntryButton />
           <DashboardSidebarFishQueryButton />
           <DashboardSidebarFishEntryButton />
           <DashboardSidebarFishReportButton />

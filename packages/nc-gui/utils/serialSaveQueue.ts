@@ -22,5 +22,10 @@ export function createSerialSaveQueue(save: () => Promise<void>) {
     return running.then(() => (saved < requested ? flush() : undefined))
   }
 
-  return { request, flush, hasPending: () => saved < requested }
+  /** Forgets what was asked for and not saved yet */
+  function drop() {
+    saved = requested
+  }
+
+  return { request, flush, drop, hasPending: () => saved < requested }
 }
